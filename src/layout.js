@@ -22,6 +22,19 @@ const baseStyle = `
   th.resultado, td.resultado { text-align: center; }
   .ht { font-size: 0.78rem; color: #666; margin-top: 0.2rem; }
   ul.leagues { margin: 0; padding-left: 1.25rem; }
+  tr.round-row--odd td { background: #ececee; }
+  tr.round-row--even td { background: #f7f7f9; }
+  .poisson-card h2 { font-size: 1.1rem; margin-top: 0; }
+  .poisson-card h3 { font-size: 1rem; margin: 0.75rem 0 0.35rem; }
+  .poisson-meta { color: #444; margin: 0.5rem 0 1rem; }
+  .poisson-sub { font-size: 0.88rem; color: #555; margin: 0.35rem 0 0.75rem; }
+  .poisson-form { margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid #eee; }
+  .poisson-error { color: #8b1538; margin: 0; }
+  .cache-tag { display: inline-block; background: #e8f4ec; color: #0d3b2c; padding: 0.1rem 0.4rem; border-radius: 4px; font-size: 0.8rem; }
+  .table-wrap { overflow-x: auto; }
+  table.poisson-table { font-size: 0.88rem; }
+  table.poisson-table th, table.poisson-table td { vertical-align: middle; }
+  tr.fair-line td { background: #fff8e6; font-weight: 500; }
 `;
 
 export function page(title, bodyHtml) {
@@ -38,6 +51,7 @@ export function page(title, bodyHtml) {
   <nav>
     <a href="/">Home</a>
     <a href="/br-league-2026/results">Resultados da Serie A 2026</a>
+    <a href="/br-league-2026/poisson">Poisson</a>
   </nav>
   <main>
     ${bodyHtml}

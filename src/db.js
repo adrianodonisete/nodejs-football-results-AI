@@ -39,6 +39,17 @@ CREATE TABLE IF NOT EXISTS results_2026_br_serie_a (
 );
 `;
 
+const CREATE_POISSON_TABLE = `
+CREATE TABLE IF NOT EXISTS poisson_2026_br_serie_a (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  home_team TEXT NOT NULL,
+  away_team TEXT NOT NULL,
+  content TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(home_team, away_team)
+);
+`;
+
 const INSERT_OR_IGNORE = `
 INSERT OR IGNORE INTO results_2026_br_serie_a (
   home_team,
@@ -94,8 +105,21 @@ export function all(db, sql, params = []) {
   });
 }
 
+export function get(db, sql, params = []) {
+  return new Promise((resolve, reject) => {
+    db.get(sql, params, (err, row) => {
+      if (err) {
+        reject(err);
+      } else {
+        resolve(row);
+      }
+    });
+  });
+}
+
 export async function initSchema(db) {
   await run(db, CREATE_TABLE);
+  await run(db, CREATE_POISSON_TABLE);
 }
 
 export async function insertMatchIfNew(db, row) {
@@ -119,5 +143,61 @@ export async function listResultsOrdered(db) {
             home_goals_half_time, away_goals_half_time
      FROM results_2026_br_serie_a
      ORDER BY round ASC, match_date ASC, home_team ASC`
+  );
+}
+
+export async function listDistinctTeamNames(db) {
+  const rows = await all(
+    db,
+    `SELECT home_team AS t FROM results_2026_br_serie_a
+     UNION
+     SELECT away_team AS t FROM results_2026_br_serie_a`
+  );
+  return [...new Set(rows.map((r) => r.t))].sort();
+}
+
+export async function getLastMatchesForTeam(db, teamName, limit = 10) {
+  return all(
+    db,
+    `SELECT round, match_date, home_team, away_team,
+            home_goals_full_time, away_goals_full_time
+     FROM results_2026_br_serie_a
+     WHERE home_team = ? OR away_team = ?
+     ORDER BY match_date DESC, round DESC, home_team ASC
+     LIMIT ?`,
+    [teamName, teamName, limit]
+  );
+}
+
+export async function getFixtureIfExists(db, homeTeam, awayTeam) {
+  return get(
+    db,
+    `SELECT round, match_date, home_team, away_team,
+            home_goals_full_time, away_goals_full_time
+     FROM results_2026_br_serie_a
+     WHERE home_team = ? AND away_team = ?
+     LIMIT 1`,
+    [homeTeam, awayTeam]
+  );
+}
+
+export async function getPoissonCache(db, homeTeam, awayTeam) {
+  return get(
+    db,
+    `SELECT content, created_at FROM poisson_2026_br_serie_a
+     WHERE home_team = ? AND away_team = ?`,
+    [homeTeam, awayTeam]
+  );
+}
+
+export async function upsertPoissonCache(db, homeTeam, awayTeam, contentJson) {
+  await run(
+    db,
+    `INSERT INTO poisson_2026_br_serie_a (home_team, away_team, content, created_at)
+     VALUES (?, ?, ?, datetime('now'))
+     ON CONFLICT(home_team, away_team) DO UPDATE SET
+       content = excluded.content,
+       created_at = excluded.created_at`,
+    [homeTeam, awayTeam, contentJson]
   );
 }
